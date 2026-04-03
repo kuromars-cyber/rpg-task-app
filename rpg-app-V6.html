@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>冒險者任務系統 V6</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Cinzel:wght@400;600&display=swap');
+:root {
+  --bg: #0f0f14;
+  --bg2: #16161e;
+  --bg3: #1e1e2a;
+  --bg4: #252535;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --text: #e8e8f0;
+  --text2: #9090b0;
+  --text3: #5a5a7a;
+  --gold: #d4aa50;
+  --gold2: #f0cc70;
+  --purple: #7c6ee0;
+  --purple2: #9d8ff0;
+  --teal: #3abf8f;
+  --red: #e05050;
+  --blue: #5090e0;
+  --orange: #e08040;
+  --pink: #d06090;
+  --green: #60c060;
+  --amber: #d4aa50;
+  --radius: 10px;
+  --radius-lg: 14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;font-size:14px;line-height:1.6;min-height:100vh;}
+h1,h2,h3{font-family:'Cinzel',serif;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
+
+/* ── Layout ── */
+.shell{display:flex;height:100vh;overflow:hidden;}
+.sidebar{width:220px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;}
+.main{flex:1;overflow-y:auto;padding:1.25rem;}
+@media(max-width:700px){.shell{flex-direction:column;}.sidebar{width:100%;height:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:none;border-bottom:1px solid var(--border);}.sidebar-nav{display:flex;flex-direction:row;flex-wrap:nowrap;}.sidebar-nav .nav-item{flex-shrink:0;padding:.5rem .75rem;}.sidebar-player{display:none;}}
+
+/* ── Sidebar player card ── */
+.sidebar-player{padding:1.25rem 1rem;border-bottom:1px solid var(--border);}
+.av-wrap{position:relative;width:64px;height:64px;margin:0 auto .75rem;}
+.av-frame{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;border:2px solid var(--border2);overflow:hidden;position:relative;z-index:1;}
+.av-frame img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.av-ring-svg{position:absolute;top:-4px;left:-4px;width:72px;height:72px;pointer-events:none;z-index:2;}
+.av-edit-btn{position:absolute;bottom:0;right:0;width:20px;height:20px;border-radius:50%;background:var(--bg3);border:1px solid var(--border2);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);z-index:3;}
+.av-edit-btn:hover{background:var(--bg4);}
+.player-name{text-align:center;font-size:14px;font-weight:500;color:var(--text);}
+.player-class{text-align:center;font-size:11px;color:var(--text2);margin-bottom:.5rem;}
+.player-title{text-align:center;font-size:10px;color:var(--gold);margin-bottom:.75rem;}
+.mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.mini-stat{background:var(--bg3);border-radius:7px;padding:.35rem .4rem;text-align:center;}
+.mini-stat-v{font-size:15px;font-weight:700;color:var(--gold2);}
+.mini-stat-l{font-size:9px;color:var(--text3);}
+.xp-bar-wrap{margin-top:.65rem;}
+.xp-label{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:3px;}
+.xp-bar{height:6px;background:var(--bg4);border-radius:99px;overflow:hidden;}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--purple2));border-radius:99px;transition:width .5s;}
+.rep-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--teal));border-radius:99px;transition:width .5s;}
+.guild-rank-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:500;padding:2px 7px;border-radius:99px;margin-top:.4rem;}
+
+/* ── Sidebar nav ── */
+.sidebar-nav{padding:.5rem 0;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:.55rem 1rem;cursor:pointer;font-size:13px;color:var(--text2);border-left:3px solid transparent;transition:all .15s;}
+.nav-item:hover{background:var(--bg3);color:var(--text);}
+.nav-item.active{background:var(--bg3);color:var(--gold2);border-left-color:var(--gold);}
+.nav-icon{font-size:15px;width:20px;text-align:center;}
+
+/* ── Role switcher ── */
+.role-sw{margin:.5rem .75rem;padding:.5rem .65rem;background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border);}
+.role-sw label{font-size:10px;color:var(--text3);display:block;margin-bottom:3px;}
+.role-sw select{width:100%;background:var(--bg4);color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:3px 6px;font-size:11px;font-family:inherit;}
+
+/* ── Cards ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.1rem;margin-bottom:.75rem;}
+.card:hover{border-color:var(--border2);}
+.section-title{font-size:11px;font-weight:500;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:.6rem;margin-top:.85rem;}
+
+/* ── Stats grid ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-bottom:.85rem;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:.6rem .5rem;text-align:center;}
+.stat-val{font-size:20px;font-weight:700;color:var(--gold2);}
+.stat-lbl{font-size:10px;color:var(--text3);}
+
+/* ── Attr bars ── */
+.attrs-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;margin-bottom:.85rem;}
+.attr-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:.65rem .75rem;}
+.attr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.attr-name{font-size:12px;color:var(--text2);}
+.attr-lv{font-size:12px;font-weight:500;color:var(--text);}
+.attr-bar{height:5px;background:var(--bg4);border-radius:99px;overflow:hidden;}
+.attr-fill{height:100%;border-radius:99px;transition:width .4s;}
+
+/* ── Quest cards ── */
+.qcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.75rem .9rem;margin-bottom:.5rem;display:flex;align-items:flex-start;gap:.65rem;}
+.qcard:hover{border-color:var(--border2);}
+.qcard.done{opacity:.4;}
+.qcard.failed{opacity:.5;border-left:3px solid var(--red);}
+.qcard.world{border-left:3px solid var(--blue);}
+.qcard.guild-q{border-left:3px solid var(--teal);}
+.qcard.squad-q{border-left:3px solid var(--purple);}
+.q-body{flex:1;min-width:0;}
+.q-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px;}
+.q-desc{font-size:11px;color:var(--text2);margin-bottom:.4rem;line-height:1.5;}
+.q-tags{display:flex;gap:4px;flex-wrap:wrap;align-items:center;}
+.q-btns{display:flex;flex-direction:column;gap:4px;flex-shrink:0;}
+.fail-reason{font-size:10px;color:var(--red);margin-top:4px;padding:3px 6px;background:rgba(224,80,80,.1);border-radius:5px;border-left:2px solid var(--red);}
+
+/* ── Tags ── */
+.tag{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:500;white-space:nowrap;}
+.tag-exp{background:rgba(124,110,224,.2);color:#b8aefc;}
+.tag-gold{background:rgba(212,170,80,.2);color:#f0cc70;}
+.tag-attr{background:rgba(58,191,143,.2);color:#80dfb8;}
+.tag-time{background:rgba(224,80,80,.2);color:#ff9090;}
+.tag-cycle{background:rgba(90,90,122,.3);color:#a0a0c8;}
+.tag-src-p{background:rgba(90,90,100,.25);color:#9090a8;}
+.tag-world{background:rgba(80,144,224,.2);color:#90c0ff;}
+.tag-guild{background:rgba(58,191,143,.2);color:#80dfb8;}
+.tag-squad{background:rgba(124,110,224,.2);color:#b8aefc;}
+.diff-easy{background:rgba(96,192,96,.2);color:#90e090;}
+.diff-normal{background:rgba(80,144,224,.2);color:#90c0ff;}
+.diff-hard{background:rgba(224,128,64,.2);color:#ffb080;}
+.diff-epic{background:rgba(208,96,144,.2);color:#ffb0d8;}
+
+/* ── Cat tags ── */
+.cat-tag{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:500;}
+
+/* ── Buttons ── */
+.btn{padding:5px 12px;border-radius:7px;border:1px solid var(--border2);font-size:11px;cursor:pointer;background:transparent;color:var(--text);font-family:inherit;transition:all .15s;}
+.btn:hover{background:var(--bg3);}
+.btn-sm{padding:3px 8px;font-size:10px;}
+.btn-primary{background:rgba(124,110,224,.25);border-color:var(--purple);color:var(--purple2);}
+.btn-primary:hover{background:rgba(124,110,224,.4);}
+.btn-gold{background:rgba(212,170,80,.2);border-color:var(--gold);color:var(--gold2);}
+.btn-gold:hover{background:rgba(212,170,80,.35);}
+.btn-danger{border-color:rgba(224,80,80,.5);color:var(--red);}
+.btn-danger:hover{background:rgba(224,80,80,.15);}
+.add-btn{width:100%;padding:9px;border-radius:var(--radius-lg);border:1px dashed var(--border2);font-size:12px;cursor:pointer;background:transparent;color:var(--text3);font-family:inherit;transition:all .15s;margin-top:.4rem;}
+.add-btn:hover{background:var(--bg3);color:var(--text2);}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:.85rem;}
+.tab{padding:5px 12px;border-radius:7px;border:1px solid var(--border);font-size:11px;cursor:pointer;background:transparent;color:var(--text2);font-family:inherit;}
+.tab.on{background:var(--bg3);color:var(--gold2);border-color:var(--border2);}
+.tab:hover:not(.on){background:var(--bg3);color:var(--text);}
+
+/* ── Cat filters ── */
+.cat-filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:.75rem;}
+.cf{padding:3px 9px;border-radius:99px;border:1px solid var(--border);font-size:10px;cursor:pointer;background:transparent;color:var(--text3);font-family:inherit;}
+.cf.on{font-weight:500;}
+.cf:hover:not(.on){background:var(--bg3);}
+
+/* ── Achievement grid ── */
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.6rem;}
+.ach-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.75rem;text-align:center;}
+.ach-card.unlocked{border-color:var(--purple);background:rgba(124,110,224,.06);}
+.ach-card.locked{opacity:.4;}
+.ach-icon{font-size:22px;margin-bottom:5px;}
+.ach-name{font-size:11px;font-weight:500;color:var(--text);margin-bottom:2px;}
+.ach-desc{font-size:10px;color:var(--text2);}
+.ach-prog{font-size:10px;margin-top:3px;color:var(--text3);}
+
+/* ── Title grid ── */
+.title-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:.6rem;}
+.title-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.7rem .85rem;display:flex;align-items:center;gap:8px;}
+.title-card.unlocked{border-color:var(--teal);}
+.title-card.locked{opacity:.4;}
+.title-card.equipped{border:2px solid var(--purple);}
+.title-txt{flex:1;min-width:0;}
+.title-name{font-size:11px;font-weight:500;color:var(--text);}
+.title-src{font-size:10px;color:var(--text3);}
+
+/* ── Cal ── */
+.cal-item{display:flex;align-items:flex-start;gap:.6rem;padding:.55rem .7rem;background:var(--bg3);border-radius:var(--radius);margin-bottom:4px;}
+.cal-time{font-size:10px;color:var(--text2);min-width:50px;}
+.cal-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.cal-info{flex:1;}
+.cal-name{font-size:11px;font-weight:500;color:var(--text);}
+.cal-note{font-size:10px;color:var(--text3);}
+
+/* ── Guild ── */
+.member-row{display:flex;align-items:center;gap:.6rem;padding:.5rem .65rem;background:var(--bg3);border-radius:var(--radius);margin-bottom:4px;}
+.squad-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.8rem .95rem;margin-bottom:.6rem;}
+.squad-card.mine{border-color:var(--purple);background:rgba(124,110,224,.05);}
+.an-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:.65rem .8rem;margin-bottom:5px;}
+.an-card.pinned{border-left:3px solid var(--gold);}
+.gr-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:.6rem .65rem;text-align:center;}
+.gr-card.cur{border-color:var(--blue);}
+.notice{font-size:11px;color:var(--text2);padding:.55rem .7rem;background:var(--bg3);border-radius:var(--radius);margin-bottom:.65rem;line-height:1.6;}
+
+/* ── Guild rank badges ── */
+.rank-master{background:rgba(212,170,80,.2);color:#f0cc70;}
+.rank-vice{background:rgba(124,110,224,.2);color:#b8aefc;}
+.rank-officer{background:rgba(58,191,143,.2);color:#80dfb8;}
+.rank-elite{background:rgba(208,96,144,.2);color:#ffb0d8;}
+.rank-member{background:rgba(90,90,122,.3);color:#a0a0c8;}
+
+/* ── Modal ── */
+.mo-wrap{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;align-items:flex-start;justify-content:center;padding:1.5rem 1rem;overflow-y:auto;}
+.mo-wrap.open{display:flex;}
+.mo{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:1.25rem;width:100%;max-width:460px;margin:auto;}
+.mo h3{font-size:15px;font-weight:500;color:var(--text);margin-bottom:1rem;}
+.fg{margin-bottom:.7rem;}
+.fg label{font-size:11px;color:var(--text2);display:block;margin-bottom:3px;}
+.fg input,.fg select,.fg textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;color:var(--text);padding:6px 10px;font-size:12px;font-family:inherit;}
+.fg textarea{height:52px;resize:none;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--purple);}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mact{display:flex;gap:6px;justify-content:flex-end;margin-top:.85rem;}
+.eopt{width:30px;height:30px;border-radius:7px;border:1px solid var(--border2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:transparent;}
+.eopt.sel{border-color:var(--purple);background:rgba(124,110,224,.2);}
+.eopt:hover{background:var(--bg3);}
+.copt{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:border .1s;}
+.copt.sel{border-color:var(--text);}
+.upload-btn{display:inline-block;padding:5px 10px;border-radius:7px;border:1px solid var(--border2);font-size:11px;cursor:pointer;color:var(--text2);background:transparent;margin-top:4px;}
+.upload-btn:hover{background:var(--bg3);}
+
+/* ── Toast ── */
+.toast-area{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;z-index:400;pointer-events:none;}
+.toast{background:var(--bg3);border:1px solid var(--border2);border-radius:99px;padding:7px 16px;font-size:12px;color:var(--text);display:none;white-space:nowrap;}
+.toast.show{display:block;animation:fadeup .2s ease;}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── Empty state ── */
+.empty{text-align:center;padding:1.5rem;color:var(--text3);font-size:12px;}
+
+/* ── Progress bar reuse ── */
+.pbar{height:6px;background:var(--bg4);border-radius:99px;overflow:hidden;margin-bottom:2px;}
+.pbar-fill{height:100%;border-radius:99px;transition:width .4s;}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-player" id="sidebarPlayer"></div>
+    <div class="role-sw">
+      <label>身份模擬</label>
+      <select id="roleSwitch" onchange="switchRole()">
+        <option value="master">龍熙（會長）</option>
+        <option value="vice">夜刃（副會長）</option>
+        <option value="officer">碧瑤（幹部）</option>
+        <option value="elite">星火（精英）</option>
+        <option value="member">新月（一般成員）</option>
+        <option value="outside">訪客</option>
+      </select>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+  </div>
+
+  <!-- Main -->
+  <div class="main" id="mainContent"></div>
+</div>
+
+<div class="mo-wrap" id="mo1"><div class="mo" id="mo1c"></div></div>
+<div class="mo-wrap" id="mo2"><div class="mo" id="mo2c"></div></div>
+<div class="toast-area"><div class="toast" id="t1"></div><div class="toast" id="t2"></div></div>
+
+<script>
+/* ═══════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════ */
+const LS_KEY = 'rpg_v6_state';
+const LS_GDB_KEY = 'rpg_v6_gdb';
+
+const EMOJIS = ['⚔️','🛡️','🧙','🏹','🗡️','🔥','⚡','🌟','🐉','🦊','🐺','🦁','🌙','💎','🏆','🎯','🌊','🎪'];
+const PRESET_BG = ['#2a1a3e','#1a2a3a','#1a3a2a','#3a1a1a','#2a2a1a','#1a1a3a','#3a2a1a','#2a3a2a'];
+
+const CATS = {
+  general:{l:'一般',c:'#9090a8',bg:'rgba(144,144,168,.2)'},
+  sport:{l:'運動',c:'#80dfb8',bg:'rgba(58,191,143,.2)'},
+  consume:{l:'消費',c:'#f0cc70',bg:'rgba(212,170,80,.2)'},
+  timed:{l:'時效',c:'#ff9090',bg:'rgba(224,80,80,.2)'},
+  errand:{l:'跑腿',c:'#90c0ff',bg:'rgba(80,144,224,.2)'},
+  study:{l:'學習',c:'#b8aefc',bg:'rgba(124,110,224,.2)'},
+  social:{l:'社交',c:'#ffb0d8',bg:'rgba(208,96,144,.2)'}
+};
+const DIFFS = {
+  easy:{l:'簡單',cls:'diff-easy',xm:1,g:10,mins:15},
+  normal:{l:'普通',cls:'diff-normal',xm:1.5,g:25,mins:30},
+  hard:{l:'困難',cls:'diff-hard',xm:2.5,g:50,mins:60},
+  epic:{l:'史詩',cls:'diff-epic',xm:4,g:120,mins:120}
+};
+const ATTRS = {
+  str:{n:'力量',c:'#e08060',d:'肌力'},
+  agi:{n:'敏捷',c:'#3abf8f',d:'有氧'},
+  vit:{n:'體力',c:'#5090e0',d:'耐力'},
+  foc:{n:'專注',c:'#9d8ff0',d:'瑜珈'},
+  int:{n:'智識',c:'#d4aa50',d:'學習'},
+  cha:{n:'魅力',c:'#d06090',d:'社交'}
+};
+const LVS = [
+  {m:0,t:'初級冒險者'},{m:100,t:'見習劍士'},{m:300,t:'銅牌冒險者'},
+  {m:600,t:'銀牌冒險者'},{m:1000,t:'金牌冒險者'},{m:1500,t:'白金冒險者'},
+  {m:2500,t:'鑽石冒險者'},{m:4000,t:'傳說冒險者'}
+];
+const GUILD_RANKS = [
+  {id:'F',l:'見習',rep:0,color:'#5090e0',ring:null},
+  {id:'E',l:'銅階',rep:200,color:'#d4aa50',ring:'#d4aa50'},
+  {id:'D',l:'銀階',rep:500,color:'#9090a8',ring:'#c0c0c8'},
+  {id:'C',l:'金階',rep:1000,color:'#d4aa50',ring:'#f0cc70'},
+  {id:'B',l:'白金',rep:2000,color:'#9d8ff0',ring:'#b8aefc'},
+  {id:'A',l:'傳說',rep:3500,color:'#d06090',ring:'#ffb0d8'},
+  {id:'S',l:'神話',rep:6000,color:'#e05050',ring:'#ff8080'}
+];
+const ACHIEVEMENTS = [
+  {id:'first',n:'初出茅廬',desc:'完成第1個任務',icon:'🎯',check:s=>s.done>=1,prog:s=>[s.done,1],ring:null,tid:null},
+  {id:'done10',n:'任務新手',desc:'累計完成10個任務',icon:'📋',check:s=>s.done>=10,prog:s=>[Math.min(s.done,10),10],ring:null,tid:'novice'},
+  {id:'done50',n:'任務老手',desc:'累計完成50個任務',icon:'🏅',check:s=>s.done>=50,prog:s=>[Math.min(s.done,50),50],ring:'#3abf8f',tid:'veteran'},
+  {id:'done100',n:'百戰老兵',desc:'累計完成100個任務',icon:'🏆',check:s=>s.done>=100,prog:s=>[Math.min(s.done,100),100],ring:'#9d8ff0',tid:'centurion'},
+  {id:'sport10',n:'健身初心者',desc:'完成10個運動任務',icon:'💪',check:s=>(s.catCount.sport||0)>=10,prog:s=>[Math.min(s.catCount.sport||0,10),10],ring:null,tid:'athlete'},
+  {id:'sport100',n:'跑步達人',desc:'完成100個運動任務',icon:'🏃',check:s=>(s.catCount.sport||0)>=100,prog:s=>[Math.min(s.catCount.sport||0,100),100],ring:'#e08060',tid:'runner'},
+  {id:'daily7',n:'七日連勤',desc:'連續7天每日任務',icon:'🗓️',check:s=>s.dailyStreak>=7,prog:s=>[Math.min(s.dailyStreak,7),7],ring:null,tid:'streak7'},
+  {id:'daily30',n:'月度勇士',desc:'連續30天每日任務',icon:'📅',check:s=>s.dailyStreak>=30,prog:s=>[Math.min(s.dailyStreak,30),30],ring:'#5090e0',tid:'monthly'},
+  {id:'study20',n:'知識探索者',desc:'完成20個學習任務',icon:'📚',check:s=>(s.catCount.study||0)>=20,prog:s=>[Math.min(s.catCount.study||0,20),20],ring:null,tid:'scholar'},
+  {id:'guild_b',n:'公會菁英',desc:'聲望達B階',icon:'⭐',check:s=>s.rep>=2000,prog:s=>[Math.min(s.rep,2000),2000],ring:'#9d8ff0',tid:'gelite'},
+  {id:'guild_s',n:'神話冒險者',desc:'聲望達S階',icon:'👑',check:s=>s.rep>=6000,prog:s=>[Math.min(s.rep,6000),6000],ring:'#ff8080',tid:'mythic'},
+  {id:'gold1k',n:'富甲一方',desc:'累計獲得1000金幣',icon:'💰',check:s=>s.totalGold>=1000,prog:s=>[Math.min(s.totalGold,1000),1000],ring:null,tid:'rich'}
+];
+const TITLES = [
+  {id:'novice',n:'任務新手',src:'成就解鎖',color:'#9090a8'},
+  {id:'veteran',n:'任務老手',src:'成就解鎖',color:'#3abf8f'},
+  {id:'centurion',n:'百戰老兵',src:'成就解鎖',color:'#9d8ff0'},
+  {id:'athlete',n:'健身初心者',src:'成就解鎖',color:'#3abf8f'},
+  {id:'runner',n:'跑步達人',src:'成就解鎖',color:'#e08060'},
+  {id:'streak7',n:'七日連勤',src:'成就解鎖',color:'#5090e0'},
+  {id:'monthly',n:'月度勇士',src:'成就解鎖',color:'#5090e0'},
+  {id:'scholar',n:'知識探索者',src:'成就解鎖',color:'#d4aa50'},
+  {id:'gelite',n:'公會菁英',src:'成就解鎖',color:'#9d8ff0'},
+  {id:'mythic',n:'神話冒險者',src:'成就解鎖',color:'#e05050'},
+  {id:'rich',n:'富甲一方',src:'成就解鎖',color:'#d4aa50'}
+];
+const RANK_ORDER = ['master','vice','officer','elite','member'];
+const RANK_LABELS = {master:'會長',vice:'副會長',officer:'幹部',elite:'精英',member:'一般成員'};
+const RANK_CLASSES = {master:'rank-master',vice:'rank-vice',officer:'rank-officer',elite:'rank-elite',member:'rank-member'};
+const RANK_PERMS = {
+  master:['post_world','post_guild','post_squad','del_any','approve','manage_officer','manage_squad','edit_announce','cross_guild'],
+  vice:['post_world','post_guild','post_squad','del_guild','approve','manage_squad','edit_announce','cross_guild'],
+  officer:['post_guild','post_squad','del_guild','approve','manage_squad_own','edit_announce'],
+  elite:['post_squad','accept'],
+  member:['post_squad_own','accept'],
+  outside:[]
+};
+const ROLES = {
+  master:{name:'龍熙',emoji:'🐉',rank:'master',rankName:'會長'},
+  vice:{name:'夜刃',emoji:'⚔️',rank:'vice',rankName:'副會長'},
+  officer:{name:'碧瑤',emoji:'🌿',rank:'officer',rankName:'幹部'},
+  elite:{name:'星火',emoji:'⚡',rank:'elite',rankName:'精英'},
+  member:{name:'新月',emoji:'🌙',rank:'member',rankName:'一般成員'},
+  outside:{name:'訪客',emoji:'👤',rank:'outside',rankName:'訪客'}
+};
+
+function hp(role,p){return(RANK_PERMS[role]||[]).includes(p);}
+
+/* ═══════════════════════════════════════
+   DEFAULT STATE FACTORIES
+═══════════════════════════════════════ */
+function defaultPersonalState() {
+  return {
+    exp:0, rep:0, gold:0, totalGold:0, done:0, dailyStreak:0, lastDailyDate:null,
+    name:'冒險者', emoji:'⚔️', avatarBg:'#2a1a3e', avatarImg:null,
+    equippedRing:null, equippedTitle:null,
+    attrExp:{str:0,agi:0,vit:0,foc:0,int:0,cha:0},
+    catCount:{}, unlockedAch:[], unlockedTitles:[], unlockedRings:[],
+    quests:[
+      {id:'sq1',name:'完成100個伏地挺身',desc:'今日肌力訓練目標',cat:'sport',diff:'hard',exp:120,reward:'蛋白飲料',attr:'str',cycle:'daily',mins:45,deadline:nextDeadline('daily')},
+      {id:'sq2',name:'跑步30分鐘',desc:'維持中等配速',cat:'sport',diff:'normal',exp:60,reward:'',attr:'agi',cycle:'daily',mins:35,deadline:nextDeadline('daily')},
+      {id:'sq3',name:'閱讀10頁',desc:'每日閱讀習慣',cat:'study',diff:'easy',exp:30,reward:'',attr:null,cycle:'daily',mins:20,deadline:nextDeadline('daily')},
+      {id:'sq4',name:'準備週會簡報',desc:'整理本週重點',cat:'general',diff:'hard',exp:100,reward:'',cycle:'none',mins:90,deadline:nextDeadline('weekly')}
+    ],
+    doneQuests:[], failedQuests:[]
+  };
+}
+
+function defaultGDBState() {
+  return {
+    guild:{name:'蒼龍公會',emblem:'🐉',level:7,exp:3400,announce:'歡迎加入蒼龍公會！本公會致力於高效協作，每日任務請準時完成。',rule:'1. 尊重每位成員\n2. 接取任務後24小時內完成\n3. 無故失聯超過7天將被降級'},
+    members:[
+      {id:'master',name:'龍熙',emoji:'🐉',rank:'master',rep:4200,done:87,joinDate:'2024-01-15'},
+      {id:'vice',name:'夜刃',emoji:'⚔️',rank:'vice',rep:3100,done:65,joinDate:'2024-02-01'},
+      {id:'officer',name:'碧瑤',emoji:'🌿',rank:'officer',rep:2200,done:53,joinDate:'2024-03-10'},
+      {id:'elite',name:'星火',emoji:'⚡',rank:'elite',rep:1500,done:42,joinDate:'2024-04-05'},
+      {id:'member',name:'新月',emoji:'🌙',rank:'member',rep:600,done:18,joinDate:'2024-06-20'},
+      {id:'m6',name:'雷霆',emoji:'⛈️',rank:'member',rep:450,done:12,joinDate:'2024-07-01'},
+      {id:'m7',name:'霜葉',emoji:'❄️',rank:'elite',rep:1800,done:48,joinDate:'2024-05-15'}
+    ],
+    squads:[
+      {id:'s1',name:'龍頭隊',desc:'主力高難度任務',leaderId:'master',members:['master','officer'],color:'#e08060'},
+      {id:'s2',name:'影刃隊',desc:'情報蒐集與跑腿',leaderId:'vice',members:['vice','m6','m7'],color:'#5090e0'},
+      {id:'s3',name:'新星隊',desc:'新人培育日常任務',leaderId:'elite',members:['elite','member'],color:'#9d8ff0'}
+    ],
+    pendingApps:[
+      {id:'app1',name:'銀狼',emoji:'🐺',msg:'豐富任務經驗，希望加入！',date:'2026-04-01'},
+      {id:'app2',name:'翠鳥',emoji:'🦜',msg:'擅長學習類任務。',date:'2026-04-02'}
+    ],
+    worldQuests:[
+      {id:'wq1',title:'跨公會協防演練',desc:'各公會聯合舉辦防禦演練',diff:'epic',cat:'general',exp:200,poster:'世界委員會',reward:'稀有外框×1',deadline:'2026-04-10'},
+      {id:'wq2',title:'城鎮清理計畫',desc:'協助清理城郊廢棄據點',diff:'hard',cat:'errand',exp:100,poster:'城主府',reward:'金幣×150',deadline:'2026-04-07'},
+      {id:'wq3',title:'新人護送任務',desc:'護送新冒險者完成首次探索',diff:'easy',cat:'social',exp:30,poster:'冒險者公會',reward:'聲望×20',deadline:'2026-04-05'}
+    ],
+    guildQuests:[
+      {id:'gq1',title:'本週例行巡邏',desc:'各小隊完成指定路線巡邏',diff:'normal',cat:'errand',exp:60,assignedSquad:null,poster:'master',deadline:'2026-04-06',accepted:[]},
+      {id:'gq2',title:'資料整理專案',desc:'整理上季度任務紀錄並建立索引',diff:'hard',cat:'study',exp:100,assignedSquad:'s1',poster:'vice',deadline:'2026-04-08',accepted:['master','officer']}
+    ],
+    squadQuests:{
+      s1:[{id:'sq1_1',title:'龍頭隊戰術會議',desc:'討論下週高難度任務分工',diff:'normal',cat:'general',exp:50,poster:'master',deadline:'2026-04-05',accepted:[]}],
+      s2:[{id:'sq2_1',title:'情報蒐集：東區',desc:'蒐集東區異常活動情報',diff:'hard',cat:'errand',exp:80,poster:'vice',deadline:'2026-04-06',accepted:['m7']}],
+      s3:[{id:'sq3_1',title:'新星隊每日訓練',desc:'每日基礎訓練任務',diff:'easy',cat:'sport',exp:25,poster:'elite',deadline:'2026-04-05',accepted:[]}]
+    },
+    crossGuildReqs:[{id:'cg1',fromGuild:'鳳凰公會',title:'跨公會聯合演習',desc:'與鳳凰公會合作完成聯合任務',diff:'epic',exp:180,reward:'雙方聲望+50',date:'2026-04-01'}],
+    announcements:[
+      {id:'an1',title:'四月份任務排程公告',content:'四月份重點任務已更新，請各小隊隊長確認分配。',author:'master',date:'2026-04-01',pinned:true},
+      {id:'an2',title:'新成員歡迎',content:'歡迎新月加入蒼龍公會！',author:'officer',date:'2026-03-28',pinned:false}
+    ]
+  };
+}
+
+/* ═══════════════════════════════════════
+   localStorage PERSISTENCE
+═══════════════════════════════════════ */
+function saveState() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(S));
+    localStorage.setItem(LS_GDB_KEY, JSON.stringify(GDB));
+  } catch(e) { console.warn('localStorage save failed:', e); }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    const rawG = localStorage.getItem(LS_GDB_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      S = Object.assign(defaultPersonalState(), saved);
+      // Ensure nested objects are complete
+      S.attrExp = Object.assign({str:0,agi:0,vit:0,foc:0,int:0,cha:0}, saved.attrExp || {});
+      S.catCount = saved.catCount || {};
+      S.unlockedAch = saved.unlockedAch || [];
+      S.unlockedTitles = saved.unlockedTitles || [];
+      S.unlockedRings = saved.unlockedRings || [];
+      S.quests = saved.quests || defaultPersonalState().quests;
+      S.doneQuests = saved.doneQuests || [];
+      S.failedQuests = saved.failedQuests || [];
+    } else {
+      S = defaultPersonalState();
+    }
+    if (rawG) {
+      const savedG = JSON.parse(rawG);
+      GDB = Object.assign(defaultGDBState(), savedG);
+      GDB.squadQuests = savedG.squadQuests || defaultGDBState().squadQuests;
+    } else {
+      GDB = defaultGDBState();
+    }
+  } catch(e) {
+    console.warn('localStorage load failed:', e);
+    S = defaultPersonalState();
+    GDB = defaultGDBState();
+  }
+}
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let S, GDB;
+loadState();
+
+let currentRole = 'master';
+let mainTab = 'personal';
+let myQF = 'all';
+let boardSub = 'world';
+let guildSub = 'overview';
+let failQueueId = null;
+let tmpEmoji = '⚔️', tmpBg = '#2a1a3e', tmpImg = null, tmpRing = null;
+
+/* ═══════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════ */
+function nextDeadline(cycle) {
+  const d = {daily:86400000,weekly:604800000,monthly:2592000000};
+  return new Date(Date.now() + (d[cycle]||86400000)).toISOString().split('T')[0];
+}
+function getLv(exp){let l=1;LVS.forEach((v,i)=>{if(exp>=v.m)l=i+1;});return l;}
+function getLvTitle(l){return LVS[Math.min(l-1,LVS.length-1)].t;}
+function getLvThr(l){const c=LVS[Math.min(l-1,LVS.length-1)].m;const n=LVS[Math.min(l,LVS.length-1)].m;return{c,n:n===c?c+500:n};}
+function getGR(rep){let r=GUILD_RANKS[0];GUILD_RANKS.forEach(g=>{if(rep>=g.rep)r=g;});return r;}
+function attrLv(e){return Math.floor(Math.sqrt(e/10))+1;}
+function pct(a,b){return b>a?Math.min(100,Math.round(((a)/(b))*100)):100;}
+function uid(){return 'id'+Date.now()+Math.random().toString(36).slice(2,6);}
+function el(tag,props,children){const e=document.createElement(tag);Object.assign(e,props);if(typeof children==='string')e.innerHTML=children;else if(Array.isArray(children))children.forEach(c=>c&&e.appendChild(c));return e;}
+function span(txt,cls,style=''){return el('span',{className:cls,style,innerHTML:txt});}
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+let tt1,tt2;
+function showT(msg){const t=document.getElementById('t1');t.textContent=msg;t.className='toast show';clearTimeout(tt1);tt1=setTimeout(()=>t.className='toast',3000);}
+function showT2(msg){const t=document.getElementById('t2');t.textContent=msg;t.className='toast show';clearTimeout(tt2);tt2=setTimeout(()=>t.className='toast',3500);}
+
+/* ═══════════════════════════════════════
+   MODAL HELPERS
+═══════════════════════════════════════ */
+function openMo1(html){document.getElementById('mo1c').innerHTML=html;document.getElementById('mo1').classList.add('open');}
+function closeMo1(){document.getElementById('mo1').classList.remove('open');}
+function closeMo2(){document.getElementById('mo2').classList.remove('open');}
+document.getElementById('mo1').addEventListener('click',e=>{if(e.target===document.getElementById('mo1'))closeMo1();});
+document.getElementById('mo2').addEventListener('click',e=>{if(e.target===document.getElementById('mo2'))closeMo2();});
+
+/* ═══════════════════════════════════════
+   ROLE SWITCH
+═══════════════════════════════════════ */
+function switchRole(){
+  currentRole = document.getElementById('roleSwitch').value;
+  mainTab = 'personal'; guildSub = 'overview'; boardSub = 'world';
+  render();
+}
+
+/* ═══════════════════════════════════════
+   ACHIEVEMENT CHECK
+═══════════════════════════════════════ */
+function checkAch(){
+  const n=[];
+  ACHIEVEMENTS.forEach(a=>{
+    if(!S.unlockedAch.includes(a.id)&&a.check(S)){
+      S.unlockedAch.push(a.id);n.push(a);
+      if(a.tid&&!S.unlockedTitles.includes(a.tid))S.unlockedTitles.push(a.tid);
+      if(a.ring&&!S.unlockedRings.includes(a.ring))S.unlockedRings.push(a.ring);
+    }
+  });
+  GUILD_RANKS.forEach(g=>{if(S.rep>=g.rep&&g.ring&&!S.unlockedRings.includes(g.ring))S.unlockedRings.push(g.ring);});
+  return n;
+}
+
+/* ═══════════════════════════════════════
+   TASK ACTIONS
+═══════════════════════════════════════ */
+function completeQ(id){
+  const q=S.quests.find(x=>x.id===id);if(!q)return;
+  const d=DIFFS[q.diff||'normal'];const xp=Math.round(q.exp*d.xm);const axp=Math.round(xp*0.6);
+  const prevLv=getLv(S.exp);
+  S.exp+=xp;S.gold+=d.g;S.totalGold+=d.g;S.done++;
+  S.catCount[q.cat]=(S.catCount[q.cat]||0)+1;
+  if(q.cat==='sport'&&q.attr)S.attrExp[q.attr]=(S.attrExp[q.attr]||0)+axp;
+  if(q.cat==='study')S.attrExp.int=(S.attrExp.int||0)+axp;
+  if(q.cat==='social')S.attrExp.cha=(S.attrExp.cha||0)+axp;
+  if(q.cycle==='daily'){
+    const today=new Date().toDateString();
+    if(S.lastDailyDate!==today){S.dailyStreak=(S.lastDailyDate===new Date(Date.now()-86400000).toDateString()?S.dailyStreak+1:1);S.lastDailyDate=today;}
+  }
+  S.doneQuests.unshift({...q,completedAt:Date.now()});
+  if(q.cycle&&q.cycle!=='none'){const nq={...q,id:uid(),deadline:nextDeadline(q.cycle)};S.quests[S.quests.indexOf(q)]=nq;}
+  else S.quests=S.quests.filter(x=>x.id!==id);
+  const newAch=checkAch();
+  saveState();
+  render();
+  let msg=`完成！ +${xp} EXP  +${d.g} 金幣`;
+  if(getLv(S.exp)>prevLv)msg='🎉 升級 Lv.'+getLv(S.exp)+'！ '+msg;
+  showT(msg);
+  newAch.forEach((a,i)=>setTimeout(()=>showT2('🏆 成就解鎖：'+a.n),600+i*900));
+}
+
+function openFailModal(id){
+  const q=S.quests.find(x=>x.id===id);if(!q)return;
+  failQueueId=id;
+  openMo1(`<h3 style="color:#e05050;">任務失敗記錄</h3>
+    <div style="font-size:11px;color:var(--text2);margin-bottom:.65rem;">任務：「${q.name}」</div>
+    <div class="fg"><label>失敗原因（選填）</label><textarea id="failR" placeholder="例：時間不夠、突發事件..."></textarea></div>
+    <div style="font-size:10px;color:var(--text3);margin-bottom:.65rem;">失敗不扣除數值，僅記錄供反省。</div>
+    <div class="mact"><button class="btn" onclick="closeMo1()">取消</button><button class="btn btn-danger" onclick="confirmFail()">確認失敗</button></div>`);
+}
+function confirmFail(){
+  const q=S.quests.find(x=>x.id===failQueueId);if(!q)return;
+  const nq={...q,failReason:document.getElementById('failR').value.trim(),failedAt:Date.now()};
+  S.failedQuests.unshift(nq);
+  if(q.cycle&&q.cycle!=='none'){S.quests[S.quests.indexOf(q)]={...q,id:uid(),deadline:nextDeadline(q.cycle)};}
+  else S.quests=S.quests.filter(x=>x.id!==failQueueId);
+  saveState();
+  closeMo1();render();showT('任務已記錄為失敗');
+}
+
+function openQModal(){
+  openMo1(`<h3>新增個人任務</h3>
+    <div class="fg"><label>任務名稱</label><input id="qN" placeholder="例：完成100個伏地挺身"/></div>
+    <div class="fg"><label>任務說明（選填）</label><textarea id="qD" placeholder="描述內容..."></textarea></div>
+    <div class="fr">
+      <div class="fg"><label>類別</label><select id="qC" onchange="onQCatChange()">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('')}</select></div>
+      <div class="fg"><label>難度</label><select id="qDf">${Object.entries(DIFFS).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('')}</select></div>
+    </div>
+    <div id="sportG" style="display:none" class="fg"><label>連動屬性</label><select id="qAt">${Object.entries(ATTRS).map(([k,v])=>`<option value="${k}">${v.n}（${v.d}）</option>`).join('')}</select></div>
+    <div id="timedG" style="display:none" class="fg"><label>時效（小時後到期）</label><input type="number" id="qTm" value="24" min="1"/></div>
+    <div class="fr">
+      <div class="fg"><label>基礎 EXP</label><input type="number" id="qE" value="50" min="1"/></div>
+      <div class="fg"><label>循環模式</label><select id="qCy"><option value="none">不循環</option><option value="daily">每日</option><option value="weekly">每週</option><option value="monthly">每月</option></select></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>預估時間（分鐘）</label><input type="number" id="qMins" value="30" min="5"/></div>
+      <div class="fg"><label>獎勵說明（選填）</label><input id="qR" placeholder="例：喝杯飲料"/></div>
+    </div>
+    <div class="mact"><button class="btn" onclick="closeMo1()">取消</button><button class="btn btn-gold" onclick="submitQ()">建立任務</button></div>`);
+}
+function onQCatChange(){const v=document.getElementById('qC').value;document.getElementById('sportG').style.display=v==='sport'?'':'none';document.getElementById('timedG').style.display=v==='timed'?'':'none';}
+function submitQ(){
+  const nm=document.getElementById('qN').value.trim();if(!nm){showT('請輸入任務名稱');return;}
+  const cat=document.getElementById('qC').value,cy=document.getElementById('qCy').value;
+  const q={id:uid(),name:nm,desc:document.getElementById('qD').value.trim(),cat,diff:document.getElementById('qDf').value,
+    exp:parseInt(document.getElementById('qE').value)||50,reward:document.getElementById('qR').value.trim(),
+    mins:parseInt(document.getElementById('qMins').value)||30,
+    attr:cat==='sport'?document.getElementById('qAt').value:null,cycle:cy,
+    deadline:cat==='timed'?nextDeadline('daily'):cy!=='none'?nextDeadline(cy):null
+  };
+  if(cat==='timed'){const hrs=parseInt(document.getElementById('qTm').value)||24;q.deadline=new Date(Date.now()+hrs*3600000).toISOString().split('T')[0];}
+  S.quests.push(q);
+  saveState();closeMo1();render();showT('任務已建立：'+nm);
+}
+
+/* ═══════════════════════════════════════
+   GUILD QUEST ACTIONS
+═══════════════════════════════════════ */
+function acceptWorldQ(id){showT('已接取世界任務！完成後可獲得 EXP 獎勵。');}
+function delWorldQ(id){GDB.worldQuests=GDB.worldQuests.filter(q=>q.id!==id);saveState();render();showT('世界任務已下架');}
+function acceptGuildQ(id){
+  const q=GDB.guildQuests.find(x=>x.id===id);
+  if(q&&!q.accepted.includes(currentRole)){q.accepted.push(currentRole);saveState();render();showT('已接取公會任務！任務已加入個人清單。');}
+  else showT('你已接取此任務');
+}
+function delGuildQ(id){GDB.guildQuests=GDB.guildQuests.filter(q=>q.id!==id);saveState();render();showT('公會任務已刪除');}
+function acceptSquadQ(sqId,id){
+  const qs=GDB.squadQuests[sqId];const q=qs&&qs.find(x=>x.id===id);
+  if(q&&!q.accepted.includes(currentRole)){q.accepted.push(currentRole);saveState();render();showT('已接取小隊任務！');}
+  else showT('你已接取此任務');
+}
+function openPostQ(type){
+  const squads=GDB.squads;
+  openMo1(`<h3>${type==='world'?'發佈世界任務':type==='guild'?'發佈公會任務':'發佈小隊任務'}</h3>
+    <div class="fg"><label>標題</label><input id="pqT" placeholder="任務標題"/></div>
+    <div class="fg"><label>說明</label><textarea id="pqD" placeholder="任務說明..."></textarea></div>
+    <div class="fr">
+      <div class="fg"><label>類別</label><select id="pqC">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('')}</select></div>
+      <div class="fg"><label>難度</label><select id="pqDf">${Object.entries(DIFFS).map(([k,v])=>`<option value="${k}">${v.l}</option>`).join('')}</select></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>基礎 EXP</label><input type="number" id="pqE" value="60" min="1"/></div>
+      <div class="fg"><label>截止日期</label><input type="date" id="pqDl" value="${new Date(Date.now()+7*86400000).toISOString().split('T')[0]}"/></div>
+    </div>
+    ${type==='guild'?`<div class="fg"><label>指定小隊（選填）</label><select id="pqSq"><option value="">全員開放</option>${squads.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select></div>`:''}
+    ${type==='world'?`<div class="fg"><label>獎勵說明</label><input id="pqRw" placeholder="例：金幣×100"/></div>`:''}
+    <div class="mact"><button class="btn" onclick="closeMo1()">取消</button><button class="btn btn-gold" onclick="submitPostQ('${type}')">發佈</button></div>`);
+}
+function submitPostQ(type){
+  const title=document.getElementById('pqT').value.trim();if(!title){showT('請輸入任務標題');return;}
+  const q={id:uid(),title,desc:document.getElementById('pqD').value.trim(),cat:document.getElementById('pqC').value,diff:document.getElementById('pqDf').value,exp:parseInt(document.getElementById('pqE').value)||60,deadline:document.getElementById('pqDl').value,poster:currentRole,accepted:[]};
+  if(type==='world'){q.poster=ROLES[currentRole]?.name||currentRole;q.reward=document.getElementById('pqRw')?.value||'聲望+20';GDB.worldQuests.unshift(q);}
+  else if(type==='guild'){q.assignedSquad=document.getElementById('pqSq')?.value||null;GDB.guildQuests.unshift(q);}
+  else{const sq=GDB.squads.find(s=>s.members.includes(currentRole));if(sq){if(!GDB.squadQuests[sq.id])GDB.squadQuests[sq.id]=[];GDB.squadQuests[sq.id].unshift(q);}}
+  saveState();closeMo1();render();showT('任務已發佈！');
+}
+
+/* ═══════════════════════════════════════
+   GUILD MEMBER / SQUAD ACTIONS
+═══════════════════════════════════════ */
+function changeRank(mid){
+  const m=GDB.members.find(x=>x.id===mid);const s=document.getElementById('rk_'+mid);
+  if(m&&s){m.rank=s.value;saveState();render();showT(m.name+' 職位已更新為 '+RANK_LABELS[m.rank]);}
+}
+function kickMember(mid){
+  const m=GDB.members.find(x=>x.id===mid);
+  GDB.members=GDB.members.filter(x=>x.id!==mid);
+  GDB.squads.forEach(s=>{s.members=s.members.filter(id=>id!==mid);});
+  saveState();render();showT((m?m.name:'成員')+' 已移除');
+}
+function approveApp(id){
+  const a=GDB.pendingApps.find(x=>x.id===id);if(!a)return;
+  GDB.members.push({id:a.id,name:a.name,emoji:a.emoji,rank:'member',rep:0,done:0,joinDate:new Date().toISOString().split('T')[0]});
+  GDB.pendingApps=GDB.pendingApps.filter(x=>x.id!==id);
+  saveState();render();showT(a.name+' 已批准入會！');
+}
+function rejectApp(id){
+  const a=GDB.pendingApps.find(x=>x.id===id);
+  GDB.pendingApps=GDB.pendingApps.filter(x=>x.id!==id);
+  saveState();render();showT((a?a.name:'申請')+' 已拒絕');
+}
+function acceptCross(id){GDB.crossGuildReqs=GDB.crossGuildReqs.filter(r=>r.id!==id);S.rep+=50;saveState();render();showT('跨公會合作已接受！聲望 +50');}
+function rejectCross(id){GDB.crossGuildReqs=GDB.crossGuildReqs.filter(r=>r.id!==id);saveState();render();showT('已婉拒跨公會邀請');}
+function togglePin(id){const a=GDB.announcements.find(x=>x.id===id);if(a){a.pinned=!a.pinned;saveState();render();showT(a.pinned?'已置頂':'已取消置頂');}}
+function delAnnounce(id){GDB.announcements=GDB.announcements.filter(a=>a.id!==id);saveState();render();showT('公告已刪除');}
+function saveRule(){GDB.guild.rule=document.getElementById('ruleC').value;saveState();closeMo1();render();showT('規章已更新');}
+
+function openCreateSq(){
+  openMo1(`<h3>建立新小隊</h3>
+    <div class="fg"><label>小隊名稱</label><input id="sqN" placeholder="例：研發小組"/></div>
+    <div class="fg"><label>小隊說明</label><textarea id="sqD" placeholder="小隊職責..."></textarea></div>
+    <div class="fg"><label>小隊顏色</label><input type="color" id="sqColor" value="#9d8ff0" style="height:32px;cursor:pointer;width:80px;"/></div>
+    <div class="mact"><button class="btn" onclick="closeMo1()">取消</button><button class="btn btn-gold" onclick="submitCreateSq()">建立</button></div>`);
+}
+function submitCreateSq(){
+  const nm=document.getElementById('sqN').value.trim();if(!nm){showT('請輸入小隊名稱');return;}
+  const sq={id:uid(),name:nm,desc:document.getElementById('sqD').value.trim(),leaderId:currentRole,members:[currentRole],color:document.getElementById('sqColor').value};
+  GDB.squads.push(sq);if(!GDB.squadQuests[sq.id])GDB.squadQuests[sq.id]=[];
+  saveState();closeMo1();render();showT('小隊「'+nm+'」已建立！');
+}
+function dissolveSq(sqId){
+  const sq=GDB.squads.find(s=>s.id===sqId);
+  GDB.squads=GDB.squads.filter(s=>s.id!==sqId);delete GDB.squadQuests[sqId];
+  saveState();render();showT('小隊「'+(sq?sq.name:'')+'」已解散');
+}
+function openManageSq(sqId){
+  const sq=GDB.squads.find(s=>s.id===sqId);if(!sq)return;
+  openMo1(`<h3>管理小隊：${sq.name}</h3>
+    <div class="fg"><label>說明</label><textarea id="sqEditD">${sq.desc}</textarea></div>
+    <div style="font-size:11px;font-weight:500;color:var(--text2);margin-bottom:.4rem;">現有成員</div>
+    <div style="margin-bottom:.65rem;">${sq.members.map(mid=>{const m=GDB.members.find(x=>x.id===mid);return m?`<div class="member-row" style="font-size:11px;">${m.emoji} ${m.name}${sq.leaderId===mid?' ⭐':''}${sq.leaderId!==mid&&(hp(currentRole,'manage_squad')||sq.leaderId===currentRole)?`<button class="btn btn-sm btn-danger" style="margin-left:auto;" onclick="rmSqMember('${sqId}','${mid}');openManageSq('${sqId}')">移出</button>`:''}</div>`:''}).join('')}</div>
+    <div class="fg"><label>加入成員</label><select id="addSqSel"><option value="">選擇成員...</option>${GDB.members.filter(m=>!sq.members.includes(m.id)).map(m=>`<option value="${m.id}">${m.emoji} ${m.name}</option>`).join('')}</select></div>
+    <div class="mact"><button class="btn" onclick="closeMo1()">關閉</button><button class="btn" onclick="addSqMember('${sqId}')">加入</button><button class="btn btn-gold" onclick="saveSqEdit('${sqId}')">儲存</button></div>`);
+}
+function rmSqMember(sqId,mid){const sq=GDB.squads.find(s=>s.id===sqId);if(sq)sq.members=sq.members.filter(id=>id!==mid);saveState();}
+function addSqMember(sqId){const sq=GDB.squads.find(s=>s.id===sqId);const v=document.getElementById('addSqSel')?.value;if(sq&&v&&!sq.members.includes(v)){sq.members.push(v);saveState();openManageSq(sqId);showT('成員已加入小隊');}}
+function saveSqEdit(sqId){const sq=GDB.squads.find(s=>s.id===sqId);const d=document.getElementById('sqEditD');if(sq&&d)sq.desc=d.value.trim();saveState();closeMo1();render();showT('小隊已更新');}
+
+function openNewAnnounce(){
+  openMo1(`<h3>發佈公告</h3>
+    <div class="fg"><label>標題</label><input id="anT" placeholder="公告標題"/></div>
+    <div class="fg"><label>內容</label><textarea id="anC" placeholder="公告內容..."></textarea></div>
+    <div class="fg"><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="anPin"/>置頂此公告</label></div>
+    <div class="mact"><button class="btn" onclick="closeMo1()">取消</button><button class="btn btn-gold" onclick="submitAnnounce()">發佈</button></div>`);
+}
+function submitAnnounce(){
+  const t=document.getElementById('anT').value.trim();if(!t){showT('請輸入標題');return;}
+  GDB.announcements.unshift({id:uid(),title:t,content:document.getElementById('anC').value.trim(),author:currentRole,date:new Date().toISOString().split('T')[0],pinned:document.getElementById('anPin').checked});
+  saveState();closeMo1();render();showT('公告已發佈！');
+}
+function openEditRule(){
+  openMo1(`<h3>編輯公會規章</h3>
+    <div class="fg"><textarea id="ruleC" style="height:100px;">${GDB.guild.rule}</textarea></div>
+    <div class="mact"><button class="btn" onclick="closeMo1()">取消</button><button class="btn btn-gold" onclick="saveRule()">儲存</button></div>`);
+}
+
+function openApply(){
+  openMo1(`<h3>申請加入公會</h3>
+    <div class="notice">目標：${GDB.guild.emblem} ${GDB.guild.name}</div>
+    <div class="fg"><label>申請理由</label><textarea id="applyMsg" placeholder="介紹自己並說明加入原因..."></textarea></div>
+    <div class="mact"><button class="btn" onclick="closeMo1()">取消</button><button class="btn btn-gold" onclick="closeMo1();showT('申請已送出！等待幹部審核。')">送出申請</button></div>`);
+}
+function openCreateGuild(){
+  openMo1(`<h3>成立新公會</h3>
+    <div class="fg"><label>公會名稱</label><input id="ngN" placeholder="例：烈焰騎士團"/></div>
+    <div class="fg"><label>公會紋章</label><input id="ngE" placeholder="🔥" maxlength="2"/></div>
+    <div class="fg"><label>公會簡介</label><textarea id="ngD" placeholder="描述公會宗旨..."></textarea></div>
+    <div class="mact"><button class="btn" onclick="closeMo1()">取消</button><button class="btn btn-gold" onclick="()=>{const nm=document.getElementById('ngN').value.trim();if(!nm)return;closeMo1();showT('公會「'+nm+'」已成立！你成為會長。');}">成立</button></div>`);
+}
+
+/* ═══════════════════════════════════════
+   APPEARANCE CUSTOMIZATION
+═══════════════════════════════════════ */
+function openCustom(){
+  tmpEmoji=S.emoji;tmpBg=S.avatarBg;tmpImg=S.avatarImg;tmpRing=S.equippedRing;
+  openMo1(`<h3>外觀設定</h3>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:1rem;padding:.75rem;background:var(--bg3);border-radius:var(--radius);">
+      <div style="position:relative;width:60px;height:60px;">
+        <div id="prevAv" style="width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid rgba(255,255,255,.15);overflow:hidden;background:${tmpBg};">${tmpImg?`<img src="${tmpImg}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:tmpEmoji}</div>
+        <svg id="prevRing" style="position:absolute;top:-4px;left:-4px;width:68px;height:68px;pointer-events:none;" viewBox="0 0 68 68"><circle cx="34" cy="34" r="32" fill="none" stroke="${tmpRing||'transparent'}" stroke-width="4"/></svg>
+      </div>
+      <div style="flex:1;"><label class="fg" style="margin:0;"><span style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px;">名稱</span><input id="cNm" maxlength="12" value="${S.name}"/></label></div>
+    </div>
+    <div class="fg"><label>頭像表情</label><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;" id="emojiRow"></div></div>
+    <div class="fg"><label>上傳圖片</label><label class="upload-btn">選擇圖片<input type="file" accept="image/*" style="display:none" onchange="onUpload(event)"/></label><button class="btn btn-sm" onclick="clearUpload()" style="margin-left:5px;">清除</button></div>
+    <div class="fg"><label>背景色</label><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;" id="colorRow"></div></div>
+    <div class="fg"><label>自訂背景色</label><input type="color" id="cusColor" value="${tmpBg}" style="height:30px;cursor:pointer;width:60px;background:transparent;border:1px solid var(--border2);border-radius:5px;" onchange="onCusColor()"/></div>
+    <div class="fg"><label>頭像外框（已解鎖 ${S.unlockedRings.length} 個）</label><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;" id="ringRow"></div></div>
+    <div class="mact"><button class="btn" onclick="closeMo1()">取消</button><button class="btn btn-gold" onclick="saveCustom()">儲存</button></div>`);
+
+  const er=document.getElementById('emojiRow');
+  EMOJIS.forEach(e=>{const b=document.createElement('button');b.className='eopt'+(e===tmpEmoji?' sel':'');b.textContent=e;b.onclick=()=>{tmpEmoji=e;tmpImg=null;er.querySelectorAll('.eopt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');updPrevAv();};er.appendChild(b);});
+  const cr=document.getElementById('colorRow');
+  PRESET_BG.forEach(c=>{const b=document.createElement('button');b.className='copt'+(c===tmpBg?' sel':'');b.style.background=c;b.onclick=()=>{tmpBg=c;cr.querySelectorAll('.copt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');document.getElementById('cusColor').value=c;updPrevAv();};cr.appendChild(b);});
+  const rr=document.getElementById('ringRow');
+  const none=document.createElement('button');none.className='copt'+(tmpRing===null?' sel':'');none.style.cssText='background:var(--bg4);border-color:rgba(255,255,255,.3);';none.title='無外框';
+  none.onclick=()=>{tmpRing=null;rr.querySelectorAll('.copt').forEach(x=>x.classList.remove('sel'));none.classList.add('sel');updPrevRing();};rr.appendChild(none);
+  S.unlockedRings.forEach(rc=>{const b=document.createElement('button');b.className='copt'+(tmpRing===rc?' sel':'');b.style.background=rc;b.onclick=()=>{tmpRing=rc;rr.querySelectorAll('.copt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');updPrevRing();};rr.appendChild(b);});
+}
+function updPrevAv(){const pa=document.getElementById('prevAv');if(!pa)return;pa.style.background=tmpBg;pa.innerHTML=tmpImg?`<img src="${tmpImg}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:tmpEmoji;}
+function updPrevRing(){const r=document.getElementById('prevRing');if(!r)return;r.querySelector('circle').setAttribute('stroke',tmpRing||'transparent');}
+function onUpload(e){const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=ev=>{tmpImg=ev.target.result;updPrevAv();};rd.readAsDataURL(f);}
+function clearUpload(){tmpImg=null;updPrevAv();}
+function onCusColor(){tmpBg=document.getElementById('cusColor').value;document.getElementById('colorRow').querySelectorAll('.copt').forEach(x=>x.classList.remove('sel'));updPrevAv();}
+function saveCustom(){S.name=document.getElementById('cNm').value.trim()||'冒險者';S.emoji=tmpEmoji;S.avatarBg=tmpBg;S.avatarImg=tmpImg;S.equippedRing=tmpRing;saveState();closeMo1();render();showT('外觀已更新！');}
+function equipTitle(id){S.equippedTitle=S.equippedTitle===id?null:id;saveState();render();}
+
+/* ═══════════════════════════════════════
+   CALENDAR
+═══════════════════════════════════════ */
+function genCal(){
+  const btn=document.getElementById('aiBtn');if(!btn)return;
+  btn.disabled=true;btn.textContent='規劃中...';
+  const allQ=[...S.quests,...GDB.guildQuests.filter(q=>q.accepted.includes(currentRole)),...Object.entries(GDB.squadQuests).flatMap(([sid,qs])=>{const sq=GDB.squads.find(s=>s.id===sid);if(!sq||!sq.members.includes(currentRole))return[];return qs.filter(q=>q.accepted.includes(currentRole));})];
+  if(!allQ.length){document.getElementById('calContent').innerHTML='<div class="empty">目前沒有未完成的任務</div>';btn.disabled=false;btn.textContent='AI 規劃行事曆';return;}
+  document.getElementById('calContent').innerHTML='<div class="empty">小助理分析中...</div>';
+  const today=new Date().toLocaleDateString('zh-TW',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const qs=allQ.map((q,i)=>`${i+1}.【${q.name||q.title}】類別：${(CATS[q.cat]||CATS.general).l}，難度：${DIFFS[q.diff||'normal'].l}，預估${q.mins||DIFFS[q.diff||'normal'].mins}分鐘${q.deadline?'，截止：'+q.deadline:''}${q.cycle&&q.cycle!=='none'?'（'+{daily:'每日',weekly:'每週',monthly:'每月'}[q.cycle]+'）':''}`).join('\n');
+  const prompt=`你是任務管理助理。今天是${today}。未完成任務：\n${qs}\n請規劃未來3天行事曆（09:00-21:00），優先截止任務，每日任務每天安排，困難任務排上午，任務間預留15分鐘。嚴格只回傳JSON，不含其他文字：{"days":[{"date":"日期說明","slots":[{"time":"09:00","name":"任務名稱","cat":"general","duration":30,"note":"建議說明"}]}],"summary":"整體建議2-3句"}`;
+  fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})})
+  .then(r=>r.json()).then(data=>{
+    const text=data.content.map(i=>i.text||'').join('');
+    renderCalResult(JSON.parse(text.replace(/```json|```/g,'').trim()));
+    btn.disabled=false;btn.textContent='重新規劃';
+  }).catch(()=>{renderCalResult(fallbackCal(allQ));btn.disabled=false;btn.textContent='重新規劃';});
+}
+function fallbackCal(allQ){
+  const today=new Date();const days=[];
+  const sorted=[...allQ].sort((a,b)=>{if(a.deadline&&b.deadline)return new Date(a.deadline)-new Date(b.deadline);if(a.deadline)return -1;if(b.deadline)return 1;const dp={epic:0,hard:1,normal:2,easy:3};return dp[a.diff||'normal']-dp[b.diff||'normal'];});
+  const slots=['09:00','10:30','13:00','14:30','16:00','19:00'];
+  for(let day=0;day<3;day++){const d=new Date(today);d.setDate(d.getDate()+day);const dateStr=['今天','明天','後天'][day]+' '+d.toLocaleDateString('zh-TW',{month:'numeric',day:'numeric',weekday:'short'});const dayQ=sorted.filter(q=>(q.cycle==='daily')||(q.cycle==='weekly'&&day===0)||((!q.cycle||q.cycle==='none')&&day===0));const s=dayQ.slice(0,slots.length).map((q,i)=>({time:slots[i],name:q.name||q.title,cat:q.cat||'general',duration:q.mins||DIFFS[q.diff||'normal'].mins,note:'按計畫執行'}));days.push({date:dateStr,slots:s});}
+  return{days,summary:'根據任務優先順序與難度安排3天行事曆。每日循環任務每天皆有安排，請優先完成有截止時間的任務。'};
+}
+function renderCalResult(data){
+  const cc=document.getElementById('calContent');if(!cc)return;
+  const catC={general:'#9090a8',sport:'#3abf8f',consume:'#d4aa50',timed:'#e05050',errand:'#5090e0',study:'#7c6ee0',social:'#d06090'};
+  let html='';
+  if(data.summary)html+=`<div class="notice" style="margin-bottom:.75rem;"><span style="font-weight:500;color:var(--gold2);">建議：</span>${data.summary}</div>`;
+  data.days.forEach(day=>{
+    html+=`<div style="margin-bottom:.85rem;"><div style="font-size:11px;font-weight:500;color:var(--text3);margin-bottom:.4rem;padding-bottom:.35rem;border-bottom:1px solid var(--border);">${day.date}</div>`;
+    (day.slots||[]).forEach(sl=>{html+=`<div class="cal-item"><div class="cal-time">${sl.time}<br><span style="color:var(--text3);">${sl.duration}分</span></div><div class="cal-dot" style="background:${catC[sl.cat]||'#9090a8'};"></div><div class="cal-info"><div class="cal-name">${sl.name}</div><div class="cal-note">${sl.note}</div></div></div>`;});
+    html+='</div>';
+  });
+  cc.innerHTML=html||'<div class="empty">無法生成行事曆</div>';
+}
+
+/* ═══════════════════════════════════════
+   RENDER ENGINE
+═══════════════════════════════════════ */
+function render(){
+  renderSidebar();
+  const mc=document.getElementById('mainContent');mc.innerHTML='';
+  renderMainTab(mc);
+}
+
+function renderSidebar(){
+  // Player card
+  const sp=document.getElementById('sidebarPlayer');
+  const lv=getLv(S.exp);const gr=getGR(S.rep);
+  const tObj=TITLES.find(t=>t.id===S.equippedTitle);
+  const mySquad=GDB.squads.find(sq=>sq.members.includes(currentRole));
+  const{c,n}=getLvThr(lv);const expP=n>c?pct(S.exp-c,n-c):100;
+  const gi=GUILD_RANKS.findIndex(g=>g.id===gr.id);const ni=GUILD_RANKS[Math.min(gi+1,GUILD_RANKS.length-1)];
+  const repP=ni.rep>gr.rep?pct(S.rep-gr.rep,ni.rep-gr.rep):100;
+  const isOutside=currentRole==='outside';
+  sp.innerHTML=`
+    <div class="av-wrap">
+      <div class="av-frame" style="background:${S.avatarBg};">${S.avatarImg?`<img src="${S.avatarImg}">`:`<span style="font-size:26px;">${S.emoji}</span>`}</div>
+      <svg class="av-ring-svg" viewBox="0 0 72 72"><circle cx="36" cy="36" r="34" fill="none" stroke="${S.equippedRing||'transparent'}" stroke-width="4"/></svg>
+      <button class="av-edit-btn" onclick="openCustom()">✏</button>
+    </div>
+    <div class="player-name">${S.name}</div>
+    <div class="player-class">Lv.${lv} ${getLvTitle(lv)}</div>
+    ${tObj?`<div class="player-title">${tObj.n}</div>`:''}
+    ${!isOutside?`<div class="guild-rank-badge tag" style="background:rgba(255,255,255,.06);color:${gr.color};">${gr.l} ${gr.id}${mySquad?' · '+mySquad.name:''}</div>`:''}
+    <div class="mini-stats" style="margin-top:.65rem;">
+      <div class="mini-stat"><div class="mini-stat-v">${S.done}</div><div class="mini-stat-l">完成任務</div></div>
+      <div class="mini-stat"><div class="mini-stat-v">${S.gold}</div><div class="mini-stat-l">金幣</div></div>
+    </div>
+    <div class="xp-bar-wrap">
+      <div class="xp-label"><span>EXP</span><span>${S.exp-c}/${n-c}</span></div>
+      <div class="xp-bar"><div class="xp-fill" style="width:${expP}%;"></div></div>
+    </div>
+    ${!isOutside?`<div class="xp-bar-wrap"><div class="xp-label"><span>聲望</span><span>${S.rep}</span></div><div class="xp-bar"><div class="rep-fill" style="width:${repP}%;"></div></div></div>`:''}`;
+
+  // Nav
+  const nav=document.getElementById('sidebarNav');
+  const isOut=currentRole==='outside';
+  const navItems=[
+    {id:'personal',icon:'⚔️',label:'我的任務'},
+    {id:'attrs',icon:'💪',label:'人物屬性'},
+    {id:'achieve',icon:'🏆',label:'成就系統'},
+    {id:'titles',icon:'🏷️',label:'稱號收集'},
+    {id:'cal',icon:'📅',label:'行事曆助理'},
+    ...(!isOut?[{id:'guild',icon:'🏰',label:'公會系統'}]:[])
+  ];
+  nav.innerHTML='';
+  navItems.forEach(item=>{
+    const d=document.createElement('div');d.className='nav-item'+(mainTab===item.id?' active':'');
+    d.innerHTML=`<span class="nav-icon">${item.icon}</span>${item.label}`;
+    d.onclick=()=>{mainTab=item.id;render();};
+    nav.appendChild(d);
+  });
+}
+
+function renderMainTab(mc){
+  if(mainTab==='personal') renderPersonal(mc);
+  else if(mainTab==='attrs') renderAttrsTab(mc);
+  else if(mainTab==='achieve') renderAchieveTab(mc);
+  else if(mainTab==='titles') renderTitlesTab(mc);
+  else if(mainTab==='cal') renderCalTab(mc);
+  else if(mainTab==='guild') renderGuildTab(mc);
+}
+
+/* ─── PERSONAL TAB ─── */
+function renderPersonal(mc){
+  // Stats
+  const sg=document.createElement('div');sg.className='stats-grid';
+  sg.innerHTML=`<div class="stat-card"><div class="stat-val">${S.exp}</div><div class="stat-lbl">總 EXP</div></div><div class="stat-card"><div class="stat-val">${S.done}</div><div class="stat-lbl">完成任務</div></div><div class="stat-card"><div class="stat-val">${S.gold}</div><div class="stat-lbl">金幣</div></div><div class="stat-card"><div class="stat-val">${S.rep}</div><div class="stat-lbl">公會聲望</div></div>`;
+  mc.appendChild(sg);
+
+  // Cat filters
+  const cf=document.createElement('div');cf.className='cat-filters';
+  [{k:'all',l:'全部'},...Object.entries(CATS).map(([k,v])=>({k,l:v.l}))].forEach(c=>{
+    const b=document.createElement('button');b.className='cf'+(myQF===c.k?' on':'');b.textContent=c.l;
+    if(myQF===c.k&&c.k!=='all'){const cat=CATS[c.k];b.style.cssText=`background:${cat.bg};color:${cat.c};border-color:${cat.c};`;}
+    b.onclick=()=>{myQF=c.k;renderPersonal(mc);};
+    cf.appendChild(b);
+  });
+  mc.appendChild(cf);
+
+  // All quests merged
+  const guildAccepted=GDB.guildQuests.filter(q=>q.accepted.includes(currentRole)).map(q=>({...q,name:q.title,_src:'guild'}));
+  const squadAccepted=Object.entries(GDB.squadQuests).flatMap(([sid,qs])=>{const sq=GDB.squads.find(s=>s.id===sid);if(!sq||!sq.members.includes(currentRole))return[];return qs.filter(q=>q.accepted.includes(currentRole)).map(q=>({...q,name:q.title,_src:'squad',_squadName:sq.name}));});
+  const allQ=[...S.quests.map(q=>({...q,_src:'personal'})),...guildAccepted,...squadAccepted];
+  const filtered=myQF==='all'?allQ:allQ.filter(q=>q.cat===myQF);
+
+  const sec1=document.createElement('div');sec1.className='section-title';sec1.textContent=`進行中 (${filtered.length})`;mc.appendChild(sec1);
+  if(!filtered.length){const em=document.createElement('div');em.className='empty';em.textContent='沒有進行中的任務';mc.appendChild(em);}
+  filtered.forEach(q=>{mc.appendChild(mkQCard(q,'active'));});
+
+  const ab=document.createElement('button');ab.className='add-btn';ab.textContent='＋ 新增個人任務';ab.onclick=openQModal;mc.appendChild(ab);
+
+  const sec2=document.createElement('div');sec2.className='section-title';sec2.style.marginTop='.85rem';sec2.textContent='完成紀錄';mc.appendChild(sec2);
+  if(!S.doneQuests.length){const em=document.createElement('div');em.className='empty';em.textContent='尚無完成紀錄';mc.appendChild(em);}
+  S.doneQuests.slice(0,10).forEach(q=>mc.appendChild(mkQCard(q,'done')));
+
+  const sec3=document.createElement('div');sec3.className='section-title';sec3.style.marginTop='.85rem';sec3.textContent='失敗紀錄';mc.appendChild(sec3);
+  if(!S.failedQuests.length){const em=document.createElement('div');em.className='empty';em.textContent='沒有失敗紀錄';mc.appendChild(em);}
+  S.failedQuests.slice(0,10).forEach(q=>mc.appendChild(mkQCard(q,'failed')));
+}
+
+function mkQCard(q,type){
+  const d=DIFFS[q.diff||'normal'],c=CATS[q.cat]||CATS.general;
+  const xp=Math.round((q.exp||50)*d.xm);
+  const now=Date.now();
+  const tl=q.deadline?(()=>{try{const dl=new Date(q.deadline+'T23:59:59').getTime();return Math.max(0,Math.round((dl-now)/60000));}catch{return null;}})():null;
+  let ttag='';
+  if(tl!==null&&type==='active'&&tl<120){ttag=`<span class="tag tag-time">${tl<60?tl+'分':Math.round(tl/60)+'h'}後到期</span>`;}
+  let atag='';
+  if(q.cat==='sport'&&q.attr)atag=`<span class="tag tag-attr">+${ATTRS[q.attr]?.n||'屬性'}</span>`;
+  else if(q.cat==='study')atag='<span class="tag tag-attr">+智識</span>';
+  else if(q.cat==='social')atag='<span class="tag tag-attr">+魅力</span>';
+  let ctag=q.cycle&&q.cycle!=='none'?`<span class="tag tag-cycle">${{daily:'每日',weekly:'每週',monthly:'每月'}[q.cycle]}</span>`:'';
+  let srctag='';
+  if(q._src==='guild')srctag='<span class="tag tag-guild">公會任務</span>';
+  else if(q._src==='squad')srctag=`<span class="tag tag-squad">小隊：${q._squadName||''}</span>`;
+
+  const div=document.createElement('div');
+  let cls='qcard';
+  if(type==='done')cls+=' done';
+  else if(type==='failed')cls+=' failed';
+  else if(q._src==='guild')cls+=' guild-q';
+  else if(q._src==='squad')cls+=' squad-q';
+  div.className=cls;
+
+  const qbody=document.createElement('div');qbody.className='q-body';
+  qbody.innerHTML=`<div class="q-name">${q.name}</div>${q.desc?`<div class="q-desc">${q.desc}</div>`:''}<div class="q-tags">${srctag}<span class="cat-tag" style="background:${c.bg};color:${c.c};">${c.l}</span><span class="tag ${d.cls}">${d.l}</span><span class="tag tag-exp">EXP +${xp}</span><span class="tag tag-gold">金幣 +${d.g}</span>${atag}${ctag}${ttag}${q.mins?`<span class="tag" style="background:rgba(90,90,122,.2);color:var(--text2);">${q.mins}分</span>`:''}${q.reward?`<span class="tag" style="background:rgba(90,90,100,.2);color:var(--text2);">獎：${q.reward}</span>`:''}</div>${type==='failed'&&q.failReason?`<div class="fail-reason">原因：${q.failReason}</div>`:''}`;
+  div.appendChild(qbody);
+
+  if(type==='active'&&q._src==='personal'){
+    const btns=document.createElement('div');btns.className='q-btns';
+    const c1=document.createElement('button');c1.className='btn btn-sm btn-gold';c1.textContent='完成';c1.onclick=()=>completeQ(q.id);
+    const c2=document.createElement('button');c2.className='btn btn-sm btn-danger';c2.textContent='失敗';c2.onclick=()=>openFailModal(q.id);
+    btns.appendChild(c1);btns.appendChild(c2);div.appendChild(btns);
+  } else if(type==='done'){
+    const s=document.createElement('span');s.style.cssText='font-size:10px;color:var(--text3);flex-shrink:0;';s.textContent='完成';div.appendChild(s);
+  } else if(type==='failed'){
+    const s=document.createElement('span');s.className='tag tag-time';s.style.flexShrink='0';s.textContent='失敗';div.appendChild(s);
+  }
+  return div;
+}
+
+/* ─── ATTRS TAB ─── */
+function renderAttrsTab(mc){
+  const g=document.createElement('div');g.className='attrs-grid';
+  Object.entries(ATTRS).forEach(([k,a])=>{
+    const ae=S.attrExp[k]||0,al=attrLv(ae),cm=Math.pow(al-1,2)*10,nm=Math.pow(al,2)*10;
+    const p=nm>cm?pct(ae-cm,nm-cm):100;
+    const d=document.createElement('div');d.className='attr-card';
+    d.innerHTML=`<div class="attr-top"><span class="attr-name">${a.n} <span style="font-size:10px;color:var(--text3);">(${a.d})</span></span><span class="attr-lv">Lv.${al}</span></div><div class="attr-bar"><div class="attr-fill" style="width:${p}%;background:${a.c};"></div></div><div style="font-size:10px;color:var(--text3);margin-top:3px;">${ae-cm}/${nm-cm} EXP</div>`;
+    g.appendChild(d);
+  });
+  mc.appendChild(g);
+}
+
+/* ─── ACHIEVE TAB ─── */
+function renderAchieveTab(mc){
+  const g=document.createElement('div');g.className='ach-grid';
+  ACHIEVEMENTS.forEach(a=>{
+    const unlocked=S.unlockedAch.includes(a.id);const[cur,tot]=a.prog(S);
+    const d=document.createElement('div');d.className='ach-card '+(unlocked?'unlocked':'locked');
+    d.innerHTML=`<div class="ach-icon">${a.icon}</div><div class="ach-name">${a.n}</div><div class="ach-desc">${a.desc}</div><div class="ach-prog" style="color:${unlocked?'#3abf8f':'#5a5a7a'};">${unlocked?'✓ 已解鎖':cur+'/'+tot}</div>`;
+    g.appendChild(d);
+  });
+  mc.appendChild(g);
+}
+
+/* ─── TITLES TAB ─── */
+function renderTitlesTab(mc){
+  const g=document.createElement('div');g.className='title-grid';
+  TITLES.forEach(t=>{
+    const unlocked=S.unlockedTitles.includes(t.id),equipped=S.equippedTitle===t.id;
+    const d=document.createElement('div');d.className='title-card '+(equipped?'equipped':unlocked?'unlocked':'locked');
+    d.innerHTML=`<span style="font-size:18px;">🏷️</span><div class="title-txt"><div class="title-name" style="color:${unlocked?t.color:'#5a5a7a'};">${t.n}</div><div class="title-src">${t.src}</div></div>${unlocked?`<button class="btn btn-sm" onclick="equipTitle('${t.id}')">${equipped?'卸除':'裝備'}</button>`:''}`;
+    g.appendChild(d);
+  });
+  mc.appendChild(g);
+}
+
+/* ─── CAL TAB ─── */
+function renderCalTab(mc){
+  mc.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;">
+    <div style="font-size:15px;font-weight:500;color:var(--text);">任務管理小助理</div>
+    <button class="btn btn-gold" id="aiBtn" onclick="genCal()">AI 規劃行事曆</button>
+  </div>
+  <div class="notice" style="margin-bottom:1rem;">小助理讀取所有未完成任務（含接取的公會/小隊任務），規劃3天合理行事曆。</div>
+  <div id="calContent"><div class="empty">點擊「AI 規劃行事曆」開始規劃</div></div>`;
+}
+
+/* ─── GUILD TAB ─── */
+function renderGuildTab(mc){
+  const isOut=currentRole==='outside';
+  if(isOut){renderGuildOutside(mc);return;}
+
+  const gTabs=[{id:'overview',l:'總覽'},{id:'board',l:'佈告欄'},{id:'members',l:'成員管理'},{id:'squads',l:'小隊系統'},{id:'announce',l:'公告管理'},...(hp(currentRole,'approve')?[{id:'pending',l:`入會審核(${GDB.pendingApps.length})`}]:[]),...(hp(currentRole,'cross_guild')?[{id:'cross',l:'跨公會'}]:[])];
+  const tabBar=document.createElement('div');tabBar.className='tabs';tabBar.id='gTabBar';
+  gTabs.forEach(t=>{const b=document.createElement('button');b.className='tab'+(guildSub===t.id?' on':'');b.textContent=t.l;b.onclick=()=>{guildSub=t.id;const body=document.getElementById('gBody');if(body)renderGuildBody(body);document.querySelectorAll('#gTabBar .tab').forEach((x,i)=>x.classList.toggle('on',gTabs[i].id===t.id));};tabBar.appendChild(b);});
+  mc.appendChild(tabBar);
+  const body=document.createElement('div');body.id='gBody';mc.appendChild(body);
+  renderGuildBody(body);
+}
+function renderGuildBody(body){
+  body.innerHTML='';
+  if(guildSub==='overview')renderGuildOverview(body);
+  else if(guildSub==='board')renderGuildBoardTab(body);
+  else if(guildSub==='members')renderGuildMembers(body);
+  else if(guildSub==='squads')renderGuildSquads(body);
+  else if(guildSub==='announce')renderGuildAnnounce(body);
+  else if(guildSub==='pending')renderGuildPending(body);
+  else if(guildSub==='cross')renderGuildCross(body);
+}
+
+function renderGuildOverview(body){
+  const gLv=Math.floor(GDB.guild.exp/500)+1;
+  const mySquad=GDB.squads.find(s=>s.members.includes(currentRole));
+  body.innerHTML=`<div class="stats-grid"><div class="stat-card"><div class="stat-val">${gLv}</div><div class="stat-lbl">公會等級</div></div><div class="stat-card"><div class="stat-val">${GDB.members.length}</div><div class="stat-lbl">成員人數</div></div><div class="stat-card"><div class="stat-val">${GDB.squads.length}</div><div class="stat-lbl">小隊數量</div></div><div class="stat-card"><div class="stat-val">${GDB.guildQuests.length}</div><div class="stat-lbl">公會任務</div></div></div>
+  <div class="notice" style="border-left:3px solid var(--teal);">${GDB.guild.emblem} <strong>${GDB.guild.name}</strong>　${GDB.guild.announce}</div>
+  <div class="section-title">我的小隊</div>
+  ${mySquad?`<div class="squad-card mine"><div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px;">${mySquad.name}</div><div style="font-size:11px;color:var(--text2);margin-bottom:6px;">${mySquad.desc}</div><div style="display:flex;gap:4px;flex-wrap:wrap;">${mySquad.members.map(mid=>{const m=GDB.members.find(x=>x.id===mid);return m?`<span class="tag" style="background:rgba(124,110,224,.15);color:#b8aefc;">${m.emoji} ${m.name}${mySquad.leaderId===mid?' ⭐':''}</span>`:''}).join('')}</div></div>`:'<div class="notice">你尚未加入任何小隊。請聯繫幹部申請加入。</div>'}
+  <div class="section-title">最新公告</div>
+  ${GDB.announcements.slice(0,2).map(a=>`<div class="an-card${a.pinned?' pinned':''}"><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-size:12px;font-weight:500;color:var(--text);">${a.pinned?'📌 ':''}${a.title}</span><span style="font-size:10px;color:var(--text3);">${a.date}</span></div><div style="font-size:11px;color:var(--text2);">${a.content}</div></div>`).join('')}`;
+}
+
+function renderGuildBoardTab(body){
+  const bList=[{id:'world',l:'世界佈告欄'},{id:'guild',l:'公會佈告欄'},{id:'squad',l:'小隊任務欄'}];
+  const btBar=document.createElement('div');btBar.className='tabs';btBar.id='bTabBar';
+  bList.forEach(t=>{const b=document.createElement('button');b.className='tab'+(boardSub===t.id?' on':'');b.textContent=t.l;b.onclick=()=>{boardSub=t.id;const bc=document.getElementById('bContent');if(bc)renderBoardContent(bc);document.querySelectorAll('#bTabBar .tab').forEach((x,i)=>x.classList.toggle('on',bList[i].id===t.id));};btBar.appendChild(b);});
+  body.appendChild(btBar);
+  const bc=document.createElement('div');bc.id='bContent';body.appendChild(bc);
+  renderBoardContent(bc);
+}
+function renderBoardContent(body){
+  body.innerHTML='';
+  if(boardSub==='world')renderWorldBoard(body);
+  else if(boardSub==='guild')renderGuildQBoard(body);
+  else renderSquadBoard(body);
+}
+function renderWorldBoard(body){
+  body.innerHTML=`<div class="notice" style="border-left:3px solid var(--blue);">世界佈告欄：所有冒險者皆可查看與接取</div>`;
+  GDB.worldQuests.forEach(q=>{
+    const d=DIFFS[q.diff],c=CATS[q.cat]||CATS.general;
+    const div=document.createElement('div');div.className='qcard world';
+    div.innerHTML=`<div class="q-body"><div class="q-name">${q.title}</div><div class="q-desc">${q.desc}</div><div class="q-tags"><span class="tag tag-world">世界</span><span class="cat-tag" style="background:${c.bg};color:${c.c};">${c.l}</span><span class="tag ${d.cls}">${d.l}</span><span class="tag tag-exp">EXP +${Math.round(q.exp*d.xm)}</span><span class="tag tag-gold">${q.reward}</span><span style="font-size:10px;color:var(--text3);">截止 ${q.deadline}</span></div><div style="font-size:10px;color:var(--text3);margin-top:3px;">發佈：${q.poster}</div></div>
+    <div class="q-btns"><button class="btn btn-sm btn-primary" onclick="acceptWorldQ('${q.id}')">接取</button>${hp(currentRole,'post_world')?`<button class="btn btn-sm btn-danger" onclick="delWorldQ('${q.id}')">下架</button>`:''}</div>`;
+    body.appendChild(div);
+  });
+  if(hp(currentRole,'post_world')){const ab=document.createElement('button');ab.className='add-btn';ab.textContent='＋ 發佈世界任務';ab.onclick=()=>openPostQ('world');body.appendChild(ab);}
+}
+function renderGuildQBoard(body){
+  body.innerHTML=`<div class="notice" style="border-left:3px solid var(--teal);">公會佈告欄：僅公會成員可見，幹部以上可發佈</div>`;
+  GDB.guildQuests.forEach(q=>{
+    const d=DIFFS[q.diff],c=CATS[q.cat]||CATS.general;
+    const sq=q.assignedSquad?GDB.squads.find(s=>s.id===q.assignedSquad):null;
+    const isAcc=q.accepted.includes(currentRole);
+    const poster=GDB.members.find(m=>m.id===q.poster);
+    const div=document.createElement('div');div.className='qcard guild-q';
+    div.innerHTML=`<div class="q-body"><div class="q-name">${q.title}</div><div class="q-desc">${q.desc}</div><div class="q-tags"><span class="tag tag-guild">公會</span><span class="cat-tag" style="background:${c.bg};color:${c.c};">${c.l}</span><span class="tag ${d.cls}">${d.l}</span><span class="tag tag-exp">EXP +${Math.round(q.exp*d.xm)}</span>${sq?`<span class="tag tag-squad">指定：${sq.name}</span>`:'<span class="tag tag-src-p">全員開放</span>'}<span style="font-size:10px;color:var(--text3);">截止 ${q.deadline}</span></div><div style="font-size:10px;color:var(--text3);margin-top:3px;">發佈：${poster?.name||q.poster} ｜ 已接取 ${q.accepted.length} 人</div></div>
+    <div class="q-btns">${!isAcc?`<button class="btn btn-sm btn-primary" onclick="acceptGuildQ('${q.id}')">接取</button>`:'<span class="tag tag-guild" style="font-size:10px;">已接取</span>'}${hp(currentRole,'del_any')||hp(currentRole,'del_guild')?`<button class="btn btn-sm btn-danger" onclick="delGuildQ('${q.id}')">刪除</button>`:''}</div>`;
+    body.appendChild(div);
+  });
+  if(hp(currentRole,'post_guild')){const ab=document.createElement('button');ab.className='add-btn';ab.textContent='＋ 發佈公會任務';ab.onclick=()=>openPostQ('guild');body.appendChild(ab);}
+}
+function renderSquadBoard(body){
+  const mySquad=GDB.squads.find(s=>s.members.includes(currentRole));
+  if(!mySquad){body.innerHTML='<div class="empty">你尚未加入任何小隊</div>';return;}
+  body.innerHTML=`<div class="notice" style="border-left:3px solid var(--purple);">小隊任務欄：僅「${mySquad.name}」成員可見</div>`;
+  const qs=GDB.squadQuests[mySquad.id]||[];
+  qs.forEach(q=>{
+    const d=DIFFS[q.diff],c=CATS[q.cat]||CATS.general;const isAcc=q.accepted.includes(currentRole);
+    const div=document.createElement('div');div.className='qcard squad-q';
+    div.innerHTML=`<div class="q-body"><div class="q-name">${q.title}</div><div class="q-desc">${q.desc}</div><div class="q-tags"><span class="tag tag-squad">小隊</span><span class="cat-tag" style="background:${c.bg};color:${c.c};">${c.l}</span><span class="tag ${d.cls}">${d.l}</span><span class="tag tag-exp">EXP +${Math.round(q.exp*d.xm)}</span><span style="font-size:10px;color:var(--text3);">截止 ${q.deadline}</span></div></div>
+    <div class="q-btns">${!isAcc?`<button class="btn btn-sm btn-primary" onclick="acceptSquadQ('${mySquad.id}','${q.id}')">接取</button>`:'<span class="tag tag-squad">已接取</span>'}</div>`;
+    body.appendChild(div);
+  });
+  if(!qs.length)body.innerHTML+='<div class="empty">本小隊目前沒有任務</div>';
+  const canPost=hp(currentRole,'post_squad')||(hp(currentRole,'post_squad_own')&&mySquad.leaderId===currentRole);
+  if(canPost){const ab=document.createElement('button');ab.className='add-btn';ab.textContent='＋ 發佈小隊任務';ab.onclick=()=>openPostQ('squad');body.appendChild(ab);}
+}
+
+function renderGuildMembers(body){
+  const myIdx=RANK_ORDER.indexOf(currentRole);
+  body.innerHTML=`<div class="section-title">公會成員（${GDB.members.length}人）</div>`;
+  GDB.members.forEach(m=>{
+    const mr=ROLES[m.id],sq=GDB.squads.find(s=>s.members.includes(m.id));
+    const mIdx=RANK_ORDER.indexOf(m.rank);const canAct=hp(currentRole,'manage_officer')&&m.id!==currentRole&&mIdx>myIdx;
+    const row=document.createElement('div');row.className='member-row';
+    row.innerHTML=`<div class="av-frame" style="width:34px;height:34px;font-size:18px;background:rgba(255,255,255,.04);">${m.emoji}</div>
+      <div style="flex:1;min-width:0;"><div style="display:flex;align-items:center;gap:5px;"><span style="font-size:12px;font-weight:500;color:var(--text);">${m.name}</span><span class="tag ${RANK_CLASSES[m.rank]}">${RANK_LABELS[m.rank]}</span>${sq?`<span class="tag tag-squad">${sq.name}</span>`:''}</div>
+      <div style="font-size:10px;color:var(--text3);">聲望 ${m.rep} ｜ 完成 ${m.done} ｜ 加入 ${m.joinDate}</div></div>
+      ${canAct?`<div style="display:flex;gap:4px;flex-shrink:0;"><select style="font-size:10px;padding:2px 5px;background:var(--bg4);color:var(--text);border:1px solid var(--border2);border-radius:5px;" id="rk_${m.id}" onchange="changeRank('${m.id}')">${RANK_ORDER.slice(myIdx+1).map(r=>`<option value="${r}"${m.rank===r?' selected':''}>${RANK_LABELS[r]}</option>`).join('')}</select><button class="btn btn-sm btn-danger" onclick="kickMember('${m.id}')">移除</button></div>`:''}`;
+    body.appendChild(row);
+  });
+}
+
+function renderGuildSquads(body){
+  const canManage=hp(currentRole,'manage_squad');
+  body.innerHTML=`<div class="section-title">小隊列表（${GDB.squads.length}支）</div>`;
+  GDB.squads.forEach(sq=>{
+    const leader=GDB.members.find(m=>m.id===sq.leaderId),isMine=sq.members.includes(currentRole),isLeader=sq.leaderId===currentRole;
+    const div=document.createElement('div');div.className='squad-card'+(isMine?' mine':'');
+    div.innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:6px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:9px;height:9px;border-radius:50%;background:${sq.color};flex-shrink:0;"></div><div><div style="font-size:13px;font-weight:500;color:var(--text);">${sq.name}${isMine?` <span class="tag tag-squad" style="font-size:9px;">我的小隊</span>`:''}</div><div style="font-size:11px;color:var(--text2);">${sq.desc}</div></div></div>
+    <div style="display:flex;gap:4px;">${isLeader||canManage?`<button class="btn btn-sm" onclick="openManageSq('${sq.id}')">管理</button>`:''}${canManage&&!isMine?`<button class="btn btn-sm btn-danger" onclick="dissolveSq('${sq.id}')">解散</button>`:''}</div></div>
+    <div style="font-size:11px;color:var(--text2);margin-bottom:5px;">隊長：${leader?leader.name:'—'} ｜ ${sq.members.length}人</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;">${sq.members.map(mid=>{const m=GDB.members.find(x=>x.id===mid);return m?`<span class="tag" style="background:rgba(124,110,224,.12);color:#b8aefc;">${m.emoji}${m.name}${sq.leaderId===mid?' ⭐':''}</span>`:''}).join('')}</div>`;
+    body.appendChild(div);
+  });
+  if(canManage){const ab=document.createElement('button');ab.className='add-btn';ab.textContent='＋ 建立新小隊';ab.onclick=openCreateSq;body.appendChild(ab);}
+}
+
+function renderGuildAnnounce(body){
+  const canEdit=hp(currentRole,'edit_announce');
+  body.innerHTML='<div class="section-title">公告</div>';
+  GDB.announcements.forEach(a=>{
+    const div=document.createElement('div');div.className='an-card'+(a.pinned?' pinned':'');
+    div.innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-size:12px;font-weight:500;color:var(--text);">${a.pinned?'📌 ':''}${a.title}</span><span style="font-size:10px;color:var(--text3);">${a.date}</span></div><div style="font-size:11px;color:var(--text2);margin-bottom:${canEdit?'6px':'0'};">${a.content}</div>${canEdit?`<div style="display:flex;gap:4px;"><button class="btn btn-sm" onclick="togglePin('${a.id}')">${a.pinned?'取消置頂':'置頂'}</button><button class="btn btn-sm btn-danger" onclick="delAnnounce('${a.id}')">刪除</button></div>`:''}`;
+    body.appendChild(div);
+  });
+  if(!GDB.announcements.length)body.innerHTML+='<div class="empty">暫無公告</div>';
+  if(canEdit){
+    const ab=document.createElement('button');ab.className='add-btn';ab.textContent='＋ 發佈公告';ab.onclick=openNewAnnounce;body.appendChild(ab);
+    const rDiv=document.createElement('div');rDiv.innerHTML=`<div class="section-title" style="margin-top:.85rem;">公會規章</div><div class="card" style="margin-bottom:.5rem;"><pre style="font-size:11px;color:var(--text2);white-space:pre-wrap;font-family:inherit;">${GDB.guild.rule}</pre></div><button class="btn btn-sm btn-primary" onclick="openEditRule()">編輯規章</button>`;
+    body.appendChild(rDiv);
+  }
+}
+
+function renderGuildPending(body){
+  body.innerHTML=`<div class="section-title">待審核申請（${GDB.pendingApps.length}）</div>`;
+  if(!GDB.pendingApps.length){body.innerHTML+='<div class="empty">目前沒有待審核申請</div>';return;}
+  GDB.pendingApps.forEach(app=>{
+    const div=document.createElement('div');div.className='card';div.style.marginBottom='6px';
+    div.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;"><div style="display:flex;gap:8px;flex:1;"><div class="av-frame" style="width:32px;height:32px;font-size:18px;background:rgba(255,255,255,.04);">${app.emoji}</div><div><div style="font-size:12px;font-weight:500;color:var(--text);">${app.name}</div><div style="font-size:10px;color:var(--text2);">${app.msg}</div><div style="font-size:10px;color:var(--text3);">${app.date}</div></div></div><div style="display:flex;gap:4px;flex-shrink:0;margin-left:6px;"><button class="btn btn-sm btn-gold" onclick="approveApp('${app.id}')">批准</button><button class="btn btn-sm btn-danger" onclick="rejectApp('${app.id}')">拒絕</button></div></div>`;
+    body.appendChild(div);
+  });
+}
+
+function renderGuildCross(body){
+  body.innerHTML=`<div class="notice" style="border-left:3px solid var(--pink);">跨公會任務：需副會長以上審核</div><div class="section-title">待處理邀請</div>`;
+  GDB.crossGuildReqs.forEach(req=>{
+    const d=DIFFS[req.diff];
+    const div=document.createElement('div');div.className='card';div.style.marginBottom='6px';
+    div.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;"><div style="flex:1;min-width:0;"><div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;"><span style="font-size:12px;font-weight:500;color:var(--text);">${req.title}</span><span class="tag rank-vice">來自：${req.fromGuild}</span></div><div style="font-size:10px;color:var(--text2);margin-bottom:4px;">${req.desc}</div><div style="display:flex;gap:3px;"><span class="tag ${d.cls}">${d.l}</span><span class="tag tag-exp">EXP +${Math.round(req.exp*d.xm)}</span><span class="tag tag-attr">${req.reward}</span></div></div><div style="display:flex;flex-direction:column;gap:3px;flex-shrink:0;margin-left:6px;"><button class="btn btn-sm btn-gold" onclick="acceptCross('${req.id}')">接受</button><button class="btn btn-sm btn-danger" onclick="rejectCross('${req.id}')">婉拒</button></div></div>`;
+    body.appendChild(div);
+  });
+  if(!GDB.crossGuildReqs.length)body.innerHTML+='<div class="empty">目前沒有跨公會邀請</div>';
+}
+
+function renderGuildOutside(mc){
+  mc.innerHTML=`<div style="text-align:center;padding:3rem 1rem;">
+    <div style="font-size:40px;margin-bottom:1rem;">🏰</div>
+    <div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:.5rem;">尚未加入任何公會</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:1.5rem;">加入公會後可參與公會任務、加入小隊、與隊友協作</div>
+    <button class="btn btn-gold" onclick="openApply()" style="margin-right:8px;">申請加入公會</button>
+    <button class="btn" onclick="openCreateGuild()">成立新公會</button>
+  </div>
+  <div class="section-title">世界任務佈告欄（所有人可見）</div>
+  <div id="outsideWorld"></div>`;
+  const ow=document.getElementById('outsideWorld');
+  GDB.worldQuests.forEach(q=>{
+    const d=DIFFS[q.diff],c=CATS[q.cat]||CATS.general;
+    const div=document.createElement('div');div.className='qcard world';
+    div.innerHTML=`<div class="q-body"><div class="q-name">${q.title}</div><div class="q-desc">${q.desc}</div><div class="q-tags"><span class="tag tag-world">世界</span><span class="cat-tag" style="background:${c.bg};color:${c.c};">${c.l}</span><span class="tag ${d.cls}">${d.l}</span><span class="tag tag-exp">EXP +${Math.round(q.exp*d.xm)}</span><span class="tag tag-gold">${q.reward}</span></div></div>`;
+    ow.appendChild(div);
+  });
+}
+
+/* ═══════════════════════════════════════
+   RESET & INIT
+═══════════════════════════════════════ */
+function resetAll(){
+  if(!confirm('確定要清除所有資料並重置？此操作無法還原。'))return;
+  localStorage.removeItem(LS_KEY);localStorage.removeItem(LS_GDB_KEY);
+  S=defaultPersonalState();GDB=defaultGDBState();
+  saveState();render();showT('已重置所有資料');
+}
+
+// Initial render
+checkAch();
+render();
+
+// Timer: refresh time-sensitive displays
+setInterval(()=>{
+  if(mainTab==='personal'){
+    const mc=document.getElementById('mainContent');
+    if(mc)renderPersonal(mc);
+  }
+},60000);
+</script>
+
+<!-- Reset button -->
+<div style="position:fixed;bottom:.75rem;right:.75rem;z-index:100;">
+  <button onclick="resetAll()" style="background:rgba(224,80,80,.15);border:1px solid rgba(224,80,80,.3);color:#ff9090;border-radius:7px;padding:5px 10px;font-size:10px;cursor:pointer;font-family:inherit;">重置資料</button>
+</div>
+
+</body>
+</html>
